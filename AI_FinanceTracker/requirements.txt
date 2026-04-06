@@ -1,0 +1,7 @@
+flask
+mysql-connector-python
+pandas
+numpy
+scikit-learn
+bcrypt
+python-dotenv

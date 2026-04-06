@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Transactions</h2>
+
+<!-- Add Transaction Form -->
+<div class="card mb-4 mt-3">
+    <div class="card-header">Add New Transaction</div>
+    <div class="card-body">
+        <form action="{{ url_for('transactions.add') }}" method="POST" class="row g-3">
+            <div class="col-md-2">
+                <label for="date" class="form-label">Date</label>
+                <input type="date" class="form-control" id="date" name="date" required
+                    value="{{ request.args.get('date', '') }}">
+            </div>
+            <div class="col-md-2">
+                <label for="type" class="form-label">Type</label>
+                <select class="form-select" id="type" name="type" required>
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select" id="category" name="category_id" required>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}">{{ category.name }} ({{ category.type }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="amount" class="form-label">Amount</label>
+                <input type="number" step="0.01" class="form-control" id="amount" name="amount" required>
+            </div>
+            <div class="col-md-3">
+                <label for="description" class="form-label">Description</label>
+                <input type="text" class="form-control" id="description" name="description">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-success">Add Transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions %}
+            <tr>
+                <td>{{ transaction.date }}</td>
+                <td>
+                    <span class="badge bg-{{ 'success' if transaction.type == 'income' else 'danger' }}">
+                        {{ transaction.type|capitalize }}
+                    </span>
+                </td>
+                <td>{{ transaction.category_name }}</td>
+                <td>{{ transaction.description }}</td>
+                <td class="{{ 'text-success' if transaction.type == 'income' else 'text-danger' }}">
+                    {{ '+' if transaction.type == 'income' else '-' }}${{ transaction.amount }}
+                </td>
+                <td>
+                    <form action="{{ url_for('transactions.delete', id=transaction.id) }}" method="POST"
+                        onsubmit="return confirm('Are you sure?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-center">No transactions found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // Set default date to today if not present
+    if (!document.getElementById('date').value) {
+        document.getElementById('date').valueAsDate = new Date();
+    }
+</script>
+<script>
+    // Set default date to today
+    document.getElementById('date').valueAsDate = new Date();
+</script>
+{% endblock %}

@@ -1,0 +1,7 @@
+tensorflow>=2.10.0
+streamlit
+pillow
+numpy
+pandas
+matplotlib
+scikit-learn

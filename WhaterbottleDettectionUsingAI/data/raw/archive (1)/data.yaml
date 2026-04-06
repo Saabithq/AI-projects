@@ -1,0 +1,17 @@
+# Ron 88 Defect-Level Detection Dataset
+path: /kaggle/input/ron-88-defect-level-detection-dataset
+train: images/train
+val: images/val
+
+# Number of classes
+nc: 7
+
+# Class names (defect-level detection)
+names:
+  0: bottle_ron88           # Full Ron 88 bottle
+  1: bottle_other_brand     # Non-Ron 88 bottles
+  2: defect_low_fill        # Underfilled area
+  3: defect_no_cap          # Missing cap area (neck)
+  4: defect_loose_cap       # Loose/damaged cap area
+  5: defect_debris          # Debris/contamination spots
+  6: defect_label_damage    # Damaged label areas

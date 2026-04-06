@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex">
+    <!-- Sidebar (Same as Dashboard) -->
+    <div class="sidebar d-flex flex-column flex-shrink-0 p-3 text-white bg-dark"
+        style="width: 250px; min-height: 100vh;">
+        <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
+            <span class="fs-4">Finance App</span>
+        </a>
+        <hr>
+        <ul class="nav nav-pills flex-column mb-auto">
+            <li class="nav-item">
+                <a href="{{ url_for('dashboard.index') }}" class="nav-link text-white" aria-current="page">
+                    <i class="fas fa-home me-2"></i> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('transactions.index') }}" class="nav-link text-white">
+                    <i class="fas fa-list me-2"></i> Transactions
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('budgets.index') }}" class="nav-link active">
+                    <i class="fas fa-chart-pie me-2"></i> Budget & Goals
+                </a>
+            </li>
+            <li>
+                <a href="#" class="nav-link text-white">
+                    <i class="fas fa-tags me-2"></i> Categories
+                </a>
+            </li>
+        </ul>
+        <hr>
+        <div class="dropdown">
+            <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                id="dropdownUser1" data-bs-toggle="dropdown" aria-expanded="false">
+                <img src="https://ui-avatars.com/api/?name={{ session['email'] }}&background=random" alt="" width="32"
+                    height="32" class="rounded-circle me-2">
+                <strong>{{ session['email'] }}</strong>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark text-small shadow" aria-labelledby="dropdownUser1">
+                <li><a class="dropdown-item" href="#">Profile</a></li>
+                <li>
+                    <hr class="dropdown-divider">
+                </li>
+                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Sign out</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-grow-1 p-4">
+        <h2>Budget Management - {{ current_month }}</h2>
+
+        <div class="row mt-4">
+            <!-- Overall Budget Section -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">Monthly Overall Budget</div>
+                    <div class="card-body">
+                        <form action="{{ url_for('budgets.set_budget') }}" method="POST" class="mb-4">
+                            <label for="amount" class="form-label">Total Monthly Limit ($)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" class="form-control" id="amount" name="amount"
+                                    value="{{ overall_budget.amount if overall_budget else '' }}" required>
+                                <button type="submit" class="btn btn-primary">Set</button>
+                            </div>
+                        </form>
+
+                        {% if overall_budget %}
+                        <h5 class="card-title">Budget: ${{ overall_budget.amount }}</h5>
+                        <p class="card-text">Spent: ${{ total_expense }}</p>
+
+                        {% set percent = (total_expense / overall_budget.amount * 100) | round(1) if
+                        overall_budget.amount > 0 else 0 %}
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar bg-{{ 'success' if percent < 80 else 'warning' if percent < 100 else 'danger' }}"
+                                role="progressbar" style="width: {{ percent }}%;" aria-valuenow="{{ percent }}"
+                                aria-valuemin="0" aria-valuemax="100">{{ percent }}%</div>
+                        </div>
+
+                        {% if percent >= 100 %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i> Budget Exceeded!
+                        </div>
+                        {% elif percent >= 80 %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-circle me-2"></i> Approaching Budget Limit!
+                        </div>
+                        {% else %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i> Within Budget
+                        </div>
+                        {% endif %}
+
+                        {% else %}
+                        <p class="text-muted">No global budget set for this month.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Budgets Section -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">Category Budgets</div>
+                    <div class="card-body">
+                        <form action="{{ url_for('budgets.set_budget') }}" method="POST" class="mb-4">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <select class="form-select" name="category_id" required>
+                                        <option value="" selected disabled>Select Category</option>
+                                        {% for cat in categories %}
+                                        {% if cat.type == 'expense' %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="number" step="0.01" class="form-control" name="amount"
+                                        placeholder="Limit" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-primary w-100">Add</button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="category-budgets-list" style="max-height: 300px; overflow-y: auto;">
+                            {% for item in category_budgets_data %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong>{{ item.budget.category_name }}</strong>
+                                    <small>${{ item.spent }} / ${{ item.budget.amount }}</small>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-{{ 'success' if item.percent < 80 else 'warning' if item.percent < 100 else 'danger' }}"
+                                        role="progressbar" style="width: {{ item.percent }}%;"
+                                        aria-valuenow="{{ item.percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <p class="text-muted text-center">No category budgets set.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Savings Goals Section -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header">Add Savings Goal</div>
+                    <div class="card-body">
+                        <form action="{{ url_for('budgets.add_goal') }}" method="POST">
+                            <div class="mb-3">
+                                <label for="name" class="form-label">Goal Name</label>
+                                <input type="text" class="form-control" id="name" name="name" placeholder="e.g. New Car"
+                                    required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="target_amount" class="form-label">Target Amount ($)</label>
+                                <input type="number" step="0.01" class="form-control" id="target_amount"
+                                    name="target_amount" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="deadline" class="form-label">Deadline (Optional)</label>
+                                <input type="date" class="form-control" id="deadline" name="deadline">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Add Goal</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card mb-4">
+                    <div class="card-header">My Savings Goals</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Progress</th>
+                                        <th>Deadline</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for goal in goals %}
+                                    <tr>
+                                        <td>{{ goal.name }}</td>
+                                        <td style="width: 40%;">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <small>${{ goal.current_amount }}</small>
+                                                <small>${{ goal.target_amount }}</small>
+                                            </div>
+                                            {% set progress = (goal.current_amount / goal.target_amount * 100) |
+                                            round(1) if goal.target_amount > 0 else 0 %}
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar bg-success" role="progressbar"
+                                                    style="width: {{ progress }}%;" aria-valuenow="{{ progress }}"
+                                                    aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                        </td>
+                                        <td>{{ goal.deadline if goal.deadline else '-' }}</td>
+                                        <td>
+                                            <div class="d-flex gap-2">
+                                                <!-- Contribute Form -->
+                                                <form action="{{ url_for('budgets.contribute_goal') }}" method="POST"
+                                                    class="d-flex gap-1">
+                                                    <input type="hidden" name="goal_id" value="{{ goal.id }}">
+                                                    <input type="number" name="amount"
+                                                        class="form-control form-control-sm" placeholder="$"
+                                                        style="width: 70px;" min="1" step="0.01" required>
+                                                    <button type="submit" class="btn btn-sm btn-success"
+                                                        title="Add Funds">
+                                                        <i class="fas fa-plus"></i>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Delete Form -->
+                                                <form action="{{ url_for('budgets.delete_goal', id=goal.id) }}"
+                                                    method="POST" onsubmit="return confirm('Delete this goal?')">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        title="Delete Goal">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted">No savings goals yet.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
